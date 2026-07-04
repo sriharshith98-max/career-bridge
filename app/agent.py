@@ -266,16 +266,17 @@ async def orchestrator_node(ctx: Context, node_input: str) -> str:
 
     # Run the orchestrator agent for a response
     result = await ctx.run_node(orchestrator_agent, node_input=node_input)
-    return result
+    return str(result)
 
 
 @node(rerun_on_resume=True)
 async def resume_review_node(ctx: Context, node_input: str) -> str:
     """Triggers the ResumeReviewer sub-agent."""
-    ctx.state["resume_text"] = node_input
+    ctx.state["resume_text"] = node_input or ""
     feedback = await ctx.run_node(resume_reviewer_agent, node_input=node_input)
-    ctx.state["resume_feedback"] = feedback
-    return feedback
+    feedback_str = str(feedback or "")
+    ctx.state["resume_feedback"] = feedback_str
+    return feedback_str
 
 
 @node(rerun_on_resume=True)
@@ -308,18 +309,20 @@ async def mock_interviewer_node(ctx: Context, node_input: str) -> str:
             f"interview history: {json.dumps(history)}"
         )
         feedback = await ctx.run_node(mock_interviewer_agent, node_input=prompt)
+        feedback_str = str(feedback or "")
         ctx.state["is_complete"] = True
         ctx.route = "END"
-        return feedback
+        return feedback_str
 
     prompt = (
         f"Generate question {current_turn + 1} of {max_turns} for the candidate. "
         f"Interview history: {json.dumps(history)}"
     )
     question = await ctx.run_node(mock_interviewer_agent, node_input=prompt)
-    ctx.state["interview_question"] = question
+    question_str = str(question or "")
+    ctx.state["interview_question"] = question_str
     ctx.route = "WAIT_FOR_ANSWER"
-    return question
+    return question_str
 
 
 @node(rerun_on_resume=True)
@@ -367,3 +370,6 @@ root_agent = Workflow(
         (security_event_node, end_node),
     ],
 )
+
+app = root_agent
+
